@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clean Non-Printable Unicode Characters</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+  <style>
+    body {
+      padding: 2rem 1rem;
+    }
+    
+    .container {
+      max-width: 1200px;
+    }
+    
+    .text-fields {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: 1fr;
+    }
+    
+    @media (min-width: 768px) {
+      .text-fields {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    
+    textarea {
+      min-height: 300px;
+      font-family: monospace;
+    }
+    
+    .warning {
+      background-color: var(--warning-background, #fff3cd);
+      border: 1px solid var(--warning-border, #ffc107);
+      color: var(--warning-color, #856404);
+      padding: 1rem;
+      border-radius: 0.25rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .warning strong {
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+    
+    .stats {
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--muted-color);
+    }
+    
+    .stats.found {
+      color: #d9534f;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Clean Non-Printable Unicode Characters</h1>
+    
+    <div class="warning">
+      <strong>⚠️ Warning</strong>
+      This tool removes non-printable characters including various spaces and control characters. This might produce words that don't contain spaces anymore, potentially joining words together.
+    </div>
+    
+    <div class="text-fields">
+      <div>
+        <label for="input">
+          Input Text
+          <textarea id="input" placeholder="Paste your text here..."></textarea>
+        </label>
+        <div class="stats" id="inputStats"></div>
+      </div>
+      
+      <div>
+        <label for="output">
+          Cleaned Output
+          <textarea id="output" readonly placeholder="Cleaned text will appear here..."></textarea>
+        </label>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const inputField = document.getElementById('input');
+    const outputField = document.getElementById('output');
+    const inputStats = document.getElementById('inputStats');
+    
+    const charNames = {
+      '\x00': 'NULL',
+      '\x01': 'SOH',
+      '\x02': 'STX',
+      '\x03': 'ETX',
+      '\x04': 'EOT',
+      '\x05': 'ENQ',
+      '\x06': 'ACK',
+      '\x07': 'BEL',
+      '\x08': 'BS',
+      '\x09': 'TAB',
+      '\x0A': 'LF',
+      '\x0B': 'VT',
+      '\x0C': 'FF',
+      '\x0D': 'CR',
+      '\x0E': 'SO',
+      '\x0F': 'SI',
+      '\x10': 'DLE',
+      '\x11': 'DC1',
+      '\x12': 'DC2',
+      '\x13': 'DC3',
+      '\x14': 'DC4',
+      '\x15': 'NAK',
+      '\x16': 'SYN',
+      '\x17': 'ETB',
+      '\x18': 'CAN',
+      '\x19': 'EM',
+      '\x1A': 'SUB',
+      '\x1B': 'ESC',
+      '\x1C': 'FS',
+      '\x1D': 'GS',
+      '\x1E': 'RS',
+      '\x1F': 'US',
+      '\xA0': 'NBSP',
+      '\u202F': 'NNBSP',
+      '\u00A0': 'NBSP'
+    };
+    
+    function replaceNonPrintableUnicodeChars(text) {
+      const regex = /[\x00|\x01|\x02|\x03|\x04|\x05|\x06|\x07|\x08|\x09|\x0A|\x0B|\x0C|\x0D|\x0E|\x0F|\x10|\x11|\x12|\x13|\x14|\x15|\x16|\x17|\x18|\x19|\x1A|\x1B|\x1C|\x1D|\x1E|\x1F|\xA0|\u202F\u00A0]/g;
+      return text.replace(regex, '');
+    }
+    
+    function detectNonPrintable(text) {
+      const regex = /[\x00|\x01|\x02|\x03|\x04|\x05|\x06|\x07|\x08|\x09|\x0A|\x0B|\x0C|\x0D|\x0E|\x0F|\x10|\x11|\x12|\x13|\x14|\x15|\x16|\x17|\x18|\x19|\x1A|\x1B|\x1C|\x1D|\x1E|\x1F|\xA0|\u202F\u00A0]/g;
+      const matches = text.match(regex);
+      
+      if (!matches) return { count: 0, types: [] };
+      
+      const types = {};
+      matches.forEach(char => {
+        const name = charNames[char] || 'U+' + char.charCodeAt(0).toString(16).toUpperCase();
+        types[name] = (types[name] || 0) + 1;
+      });
+      
+      return { count: matches.length, types };
+    }
+    
+    function updateDisplay() {
+      const text = inputField.value;
+      const { count, types } = detectNonPrintable(text);
+      
+      const cleanedText = replaceNonPrintableUnicodeChars(text);
+      outputField.value = cleanedText;
+      
+      // Update stats
+      if (count > 0) {
+        const typesList = Object.entries(types)
+          .map(([name, count]) => `${name} (${count})`)
+          .join(', ');
+        inputStats.textContent = `Found ${count} non-printable character${count !== 1 ? 's' : ''}: ${typesList}`;
+        inputStats.className = 'stats found';
+      } else {
+        inputStats.textContent = '';
+        inputStats.className = 'stats';
+      }
+    }
+    
+    inputField.addEventListener('input', updateDisplay);
+  </script>
+</body>
+</html>
